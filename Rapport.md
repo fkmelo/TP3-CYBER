@@ -7,6 +7,7 @@ Attaque 1 : BD fuitée et mots de passe
 
 1. **Repérage et extraction de la BD locale**
    Grace a Procmon, j'ai localisé le fichier .DB local ou l'appli stocke ses données
+
   ![alt text](image.png)
 
 2. **Extraction des hashes MD5 des utilisateurs**
@@ -20,9 +21,9 @@ Attaque 1 : BD fuitée et mots de passe
 ### Correctif implanté
 
 #### 1. Modification du code et commit
-J'ai remplacé le hachage MD5 sans sel par bcrypt (via le paquet NuGet `BCrypt.Net-Next`) dans les méthodes HacherLeMotDePasse et VerifierLeMotDePasse. Contrairement à MD5, bcrypt intègre automatiquement un sel aléatoire par mot de passe et un facteur de coût calculatoire, ce qui ralentit les attaques par force brute.
+J'ai remplacé le hachage MD5 sans sel par bcrypt (via le paquet NuGet BCrypt) dans les méthodes HacherLeMotDePasse et VerifierLeMotDePasse. Contrairement à MD5, bcrypt intègre automatiquement un sel aléatoire par mot de passe et un facteur de coût calculatoire, ce qui ralentit les attaques par force brute.
 
-- Lien commit : 
+- Lien commit : https://github.com/fkmelo/TP3-CYBER/tree/d53a4c36bc520667d4a926c30444f31ee7964bd0
 
 
 #### 3. Preuve que l'attaque ne fonctionne plus
@@ -31,3 +32,121 @@ J'ai remplacé le hachage MD5 sans sel par bcrypt (via le paquet NuGet `BCrypt.N
 
 
 ![alt text](image-4.png)
+
+
+Attaque 2: BD fuitée et chiffrement
+
+
+1- Préparation avec un compte de test
+   J'ai chargé les comptes des premiers ministres, ajouté un compte de test avec un NAS predeterminée
+
+![alt text](image-5.png)
+
+2- Analyse du NAS chiffrée
+   Acceder a la BD fuitée pour lire comment la NAS a été engristrer une fois quel s'est fait chiffré.A pair de l'analyse on deduit que le chiffrement a été fait par la methode de substitution
+
+
+![alt text](image-6.png)
+
+
+3- Etablir une table de traduction
+Utiliser la NAS connue et sa valeur chiffrée dans la BD
+BASE   : 123456789
+Chiffré: bdfhjlnpr
+1 -> b
+2 -> d
+3 -> f
+4 -> h
+5 -> j
+6 -> l
+7 -> n
+8 -> p
+9 -> r
+
+4- Déchiffrement des NAS des premiers ministres
+   J'ai appliqué la même méthode de déchiffrement aux enregistrements des premiers ministres dans la BD fuitée afin d'obtenir leurs NAS en clair.
+| NAS chiffrée | NAS déchiffré |
+| :--- | :--- |
+| `bbbbbbbbb` | `111111111` |
+| `bdfhjlbdf` | `123456123` |
+| `hjlhjlhlj` | `456456456` |
+| `rpnrpnrpn` | `987987987` |
+| `bdfbdfbdf` | `123123123` |
+| `lllrrrlll` | `666999666` |
+
+
+### Correctif implanté
+
+
+Le chiffrement par substitution a été remplacé par un chiffrement AES-256-CBC avec padding PKCS7.<>
+La methode AES otient un IV aléatoire généré à chaque chiffrement et la clé nest pas codé en dur dans le code source du logiciel.
+Lien vers le commit : 
+
+
+Où est stockée la clé et pourquoi ?
+La clé AES n'est plus codée en dur dans le code source.
+Elle est stockée dans une variable d'environnement nommée :NAS_KEY
+Cette approche a été choisie plusieurs raisons :
+
+- la clé n'apparaît plus dans le dépôt Git ;
+- la clé n'est plus visible directement dans les fichiers source ;
+- la décompilation de l'application ne permet plus de récupérer immédiatement la clé ;
+- des clés différentes peuvent être utilisées selon l'environnement d'exécution.
+Seule la lecture de la variable d'environnement est visible, mais la valeur réelle de la clé n'est pas présente dans le code.
+
+
+#### 3. Preuve que l'attaque ne fonctionne plus
+
+Création de deux comptes possédant le même NAS :
+
+![alt text](image-7.png)
+
+![alt text](image-8.png)
+
+
+VALEURS STOCKÉES:
+
+
+![alt text](image-9.png)
+
+
+Les deux valeurs chiffrées sont différentes malgré un NAS identique.
+Cette différence est causée par l'utilisation d'un IV aléatoire généré pour chaque chiffrement.
+Il n'est donc plus possible de construire une table de correspondance 
+
+
+
+
+
+## Attaque 3: Injection SQL (version originale)
+
+1. J'ai chargé les données premiers ministres, puis afficher la liste des utilisateurs afin de voir les comptes présents avant l'attaque.
+
+![alt text](image-10.png)
+
+2. J'ai provoqué une erreur en tapant une apostrophe `'` dans le champ nom (avec un mdp et un NAS quelconques). L'application affiche une erreur SQL et plante ; ca prouve que l'entrée a été mélangée au code
+
+![alt text](<Sans titre.png>)
+
+3. J'ai tenté de fermer la requete avec `aaaa'); --` dans le champ nom .l'erreur m'indique clairement que il y'a trois colonnes a remplir, ce qui révèle la structure exacte de la requete SQL( INSERT NOM, MDP, NAS ).
+
+![alt text](image-12.png)
+
+4. Fournir les 3 valeurs attendues par la requete avec `test', 'x', 'x'); --` dans le nom d'utilisateur. Le compte s'est créé sans erreur. je peux donc ajouter mon propre SQL, puis mettre -- pour transformer le reste de la requête d'origine en commentaire
+
+![alt text](image-13.png)
+
+5. Connaitre la table de la DB . la requete a' || (SELECT sql FROM sqlite_master), 'x', 'x'); -- retourne les tables et colonnes en allant dans Lister Utilisateurs
+
+![alt text](image-14.png)
+![alt text](image-16.png)
+
+6. Pour finir j'effectue mon injection pour ajouter un compte en double lors de la creation d'un compte.
+
+![alt text](image-18.png)
+![alt text](image-17.png)
+### Correctif implanté
+
+Description du correctif et lien vers le(s) commit(s).
+
+Preuve que l'attaque ne fonctionne plus avec étapes + capture d'écran
