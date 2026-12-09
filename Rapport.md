@@ -118,7 +118,7 @@ Il n'est donc plus possible de construire une table de correspondance
 
 
 
-## Attaque 3: Injection SQL (version originale)
+## Attaque 3A: Injection SQL (version originale)
 
 1. J'ai chargé les données premiers ministres, puis afficher la liste des utilisateurs afin de voir les comptes présents avant l'attaque.
 
@@ -128,7 +128,7 @@ Il n'est donc plus possible de construire une table de correspondance
 
 ![alt text](<Sans titre.png>)
 
-3. J'ai tenté de fermer la requete avec `aaaa'); --` dans le champ nom .l'erreur m'indique clairement que il y'a trois colonnes a remplir, ce qui révèle la structure exacte de la requete SQL( INSERT NOM, MDP, NAS ).
+3. J'ai tenté de fermer la requete avec `aaaa'); --` dans le champ nom .L’erreur révèle qu’une instruction d’insertion attend trois valeurs, correspondant aux informations demandées par l'application : nom, mot de passe et NAS.
 
 ![alt text](image-12.png)
 
@@ -136,7 +136,7 @@ Il n'est donc plus possible de construire une table de correspondance
 
 ![alt text](image-13.png)
 
-5. Connaitre la table de la DB . la requete a' || (SELECT sql FROM sqlite_master), 'x', 'x'); -- retourne les tables et colonnes en allant dans Lister Utilisateurs
+5. Connaitre la table de la DB . la requete `a' || (SELECT sql FROM sqlite_master), 'x', 'x'); --`  place le resultat dans le champ nom. En affichant ensuite les utilisateurs, l’application l'affiche, ce qui a permis d’identifier la table et ses colonnes.
 
 ![alt text](image-14.png)
 ![alt text](image-16.png)
@@ -145,8 +145,51 @@ Il n'est donc plus possible de construire une table de correspondance
 
 ![alt text](image-18.png)
 ![alt text](image-17.png)
+
+
+## Attaque 3B: Injection SQL (Mot de passe)
+
+1. Créez d’abord un compte normal (test a été créé avec le mot de passe erty)
+
+![alt text](image-19.png)
+
+2. J'ai recreer un compte une nouvelle fois mais en fesant une injection de code dans le champ du nom. Elle remplace le mot de passe haché de Justin Trudeau par le hachage du mot de passe du compte test (erty).
+![alt text](image-20.png)
+
+3. Je me suis deconnecté du compte que jai crée avec l'injection .Une fois fait Je me suis connecté dans le compte de Justin Trudeau avec le mot de passe modifié.
+![alt text](image-21.png)
+
+
+
 ### Correctif implanté
 
 Description du correctif et lien vers le(s) commit(s).
+
+### A : Appliquer une regle sur les potentiels SQL
+1. Ajouter un Element .editorconfig a la racine de la solution
+
+![alt text](image-22.png)
+
+2. crée un fichier avec le nom exact `.editorconfig` dans le dossier qui contient ton fichier .sln, sans l'extension .txt à la fin.
+
+![alt text](image-23.png)
+
+3. Écrire la règle dans le fichier
+
+![alt text](image-24.png)
+
+### B: Effectuer Les requêtes paramétrées
+
+1. Modifier les differents codes signalées comme un avertissemment par la regle
+
+![alt text](image-25.png)
+![alt text](image-26.png)
+![alt text](image-27.png)
+
+
+2. Forcer un message generique a l'utilisateur pour empecher qu'il obtiennent des indices grace au erreur SQL
+
+![alt text](image-28.png)
+
 
 Preuve que l'attaque ne fonctionne plus avec étapes + capture d'écran
