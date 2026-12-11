@@ -21,15 +21,24 @@ Attaque 1 : BD fuitée et mots de passe
 ### Correctif implanté
 
 #### 1. Modification du code et commit
-J'ai remplacé le hachage MD5 sans sel par bcrypt (via le paquet NuGet BCrypt) dans les méthodes HacherLeMotDePasse et VerifierLeMotDePasse. Contrairement à MD5, bcrypt intègre automatiquement un sel aléatoire par mot de passe et un facteur de coût calculatoire, ce qui ralentit les attaques par force brute.
 
 - Lien commit : https://github.com/fkmelo/TP3-CYBER/tree/d53a4c36bc520667d4a926c30444f31ee7964bd0
+
+![alt text](image-29.png)
+
+J'ai remplacé le hachage MD5 sans sel par bcrypt (via le paquet NuGet BCrypt) dans les méthodes HacherLeMotDePasse et VerifierLeMotDePasse. Contrairement à MD5, bcrypt intègre automatiquement un sel aléatoire par mot de passe et un facteur de coût calculatoire, ce qui ralentit les attaques par force brute.
+
 
 
 #### 3. Preuve que l'attaque ne fonctionne plus
 1. J'ai fait une copie de la nouvelle base de données générée après le correctif et inspecté la table des utilisateurs : les mots de passe ont désormais le format Bcrypt 
-![alt text](image-3.png)
 
+![alt text](image-30.png)
+
+![alt text](image-31.png)
+
+
+Il est donc pratiquement impossible d'obtenir une correspondance dans la base de données de tables précalculées de CrackStation
 
 ![alt text](image-4.png)
 
@@ -193,3 +202,10 @@ Description du correctif et lien vers le(s) commit(s).
 
 
 Preuve que l'attaque ne fonctionne plus avec étapes + capture d'écran
+
+Jai essayé une injection au code dans le champs nom comme celle  mon attaque pour pouvoir voir la requete de la base de données ainsi que le nom des tables / colonnes dans Lister Utilisateurs
+![alt text](image-32.png)
+
+
+Desormais la requete affiche le nom de mon injection tel quelle et plus le noms des tables et des colonnes asscociés
+![alt text](image-33.png)
